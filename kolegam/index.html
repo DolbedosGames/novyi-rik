@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Новорічна зміна</title>
+<meta name="claude:search" content="Інтерактивна новорічна листівка-гра українською для колег з поліграфії. Ви натискаєте кнопки: зникає світло, ліхтариком шукаєте генератор, заводите його, ставите сонячні панелі, сонечко встає, і друкарська машина друкує привітання з Новим роком. Поки в нічному небі літають шахеди й ракети, сердите сонце збиває їх променями, а потім усміхається й заряджає акумулятор. Мультяшна сцена цеху в розрізі зі світними вивісками, снігом і гірляндою.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#0b1a3a;color:#f4f1e8;font:16px/1.5 Rubik,system-ui,sans-serif;overflow:hidden;color-scheme:dark;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh}
+header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;gap:12px}
+header h1{margin:0;font:400 22px/1.1 Lobster,cursive;color:#ffd166}
+#snd{width:44px;height:44px;border-radius:50%;border:1px solid #3a4a78;background:#13254d;color:#f4f1e8;display:grid;place-items:center;cursor:pointer}
+#snd svg{width:22px;height:22px}
+#snd .x{display:none}#snd.off .x{display:inline}#snd.off .w{display:none}
+#stage{position:relative;overflow:hidden}
+#scene{width:100%;height:100%;display:block;overflow:visible;touch-action:none}
+#panel{padding:12px 16px calc(16px + env(safe-area-inset-bottom));background:#0d1730;border-top:1px solid #22325e}
+#panel .in{max-width:640px;margin:0 auto;display:grid;gap:10px}
+#cap{margin:0;font-size:17px;min-height:3em}
+#btns{display:flex;gap:10px;flex-wrap:wrap}
+button.big{font:700 17px/1.2 Rubik,sans-serif;min-height:52px;padding:12px 22px;border-radius:14px;border:0;background:#ffd166;color:#1d1a12;cursor:pointer;box-shadow:0 4px 0 #c99a2e;flex:1 1 auto;max-width:420px}
+button.big:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a2e}
+button:focus-visible{outline:3px solid #8ecae6;outline-offset:3px}
+body.intro #panel,body.card #panel{visibility:hidden}
+#intro{position:absolute;inset:0;display:none;place-items:center;padding:16px;background:rgba(8,18,44,.55)}
+body.intro #intro{display:grid}
+#intro .box{max-width:440px;text-align:center;background:#13254d;border:1px solid #3a4a78;border-radius:20px;padding:26px 22px;display:grid;gap:14px}
+#intro h2{margin:0;font:400 44px/1.05 Lobster,cursive;color:#ffd166}
+#intro p{margin:0;font-size:17px}
+#intro button{max-width:none}
+/* card */
+#card{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:rgba(5,10,25,.55);opacity:0;pointer-events:none;transition:opacity .6s;z-index:5}
+body.card #card{opacity:1;pointer-events:auto}
+.paper{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 32px);overflow:auto;background:#fffdf7;color:#1e1b16;border-radius:4px;padding:34px 30px 22px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);transform:translateY(60vh) scale(.6);transition:transform 1.1s cubic-bezier(.2,.9,.3,1.1)}
+body.card .paper{transform:none}
+.paper .cm{position:absolute;width:16px;height:16px;border-color:#1e1b16;border-style:solid;border-width:0;opacity:.55}
+.cm.a{top:10px;left:10px;border-top-width:1px;border-left-width:1px}
+.cm.b{top:10px;right:10px;border-top-width:1px;border-right-width:1px}
+.cm.c{bottom:10px;left:10px;border-bottom-width:1px;border-left-width:1px}
+.cm.d{bottom:10px;right:10px;border-bottom-width:1px;border-right-width:1px}
+.paper h2{margin:0 0 4px;font:400 clamp(34px,8vw,48px)/1.05 Lobster,cursive;color:#c1121f;text-align:center}
+.paper .yr{text-align:center;font-weight:700;letter-spacing:.02em;color:#2a6f97;margin:0 0 16px}
+.paper p{margin:0 0 12px;font-size:17px;line-height:1.55}
+.paper .hi{font-weight:700}
+.paper .sign{text-align:right;font-style:italic;margin-top:16px}
+.cmyk{display:flex;align-items:center;gap:6px;margin:18px 0 14px;font-size:13px;color:#6b6358}
+.cmyk i{width:16px;height:16px;display:inline-block}
+.paper button{width:100%;max-width:none}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+#snow span{position:absolute;top:-12px;width:8px;height:8px;border-radius:50%;background:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(40px,110vh)}}
+/* scene */
+.sky2{opacity:0;transition:opacity 3s}.sun .sky2{opacity:1}
+.stars,.moon{transition:opacity 2.5s}.sun .stars,.sun .moon{opacity:0}
+.tw{animation:tw 3s ease-in-out infinite}@keyframes tw{50%{opacity:.25}}
+#sun{transform:translateY(260px);transition:transform 3s cubic-bezier(.3,.8,.3,1)}.sun #sun{transform:none}
+.rays{transform-box:fill-box;transform-origin:center;animation:spin 14s linear infinite}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.beam{opacity:0;stroke-dasharray:4 10;transition:opacity 1s}.charge .beam,.full .beam{opacity:.9;animation:flow .7s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-14}}
+.pnl{opacity:0;transform:translateY(-140px);transition:transform .8s cubic-bezier(.3,1.3,.5,1),opacity .4s}.panels .pnl{opacity:1;transform:none}
+.wire{opacity:0;transition:opacity .6s 1s}.panels .wire{opacity:1}
+.juice{opacity:0}.charge .juice,.full .juice{opacity:1;stroke-dasharray:6 10;animation:flow .5s linear infinite;transition:opacity .5s .4s}
+#bfill{transform-box:fill-box;transform-origin:bottom;transform:scaleY(0)}.charge #bfill{transform:scaleY(1);transition:transform 3.4s linear .6s}.full #bfill{transform:scaleY(1)}
+#bfill{fill:#e76f51}.full #bfill{fill:#52b788}
+.cone{opacity:0;transition:opacity .4s}.lit .cone{opacity:1}
+.bulb{fill:#5c5a52;transition:fill .3s}.lit .bulb{fill:#fff3b0}
+.flick .lamps{animation:flk 1.1s steps(1) forwards}
+@keyframes flk{0%{opacity:1}12%{opacity:.2}20%{opacity:1}34%{opacity:0}42%{opacity:.8}55%,100%{opacity:0}}
+.gb{opacity:.25}.festive .gb{opacity:1;animation:tw 1.6s ease-in-out infinite}
+.ov{opacity:.94;transition:opacity .8s}.dim .ov{opacity:.55}.lit .ov{opacity:0}
+.tglow{opacity:0;transition:opacity .4s}.torch .tglow{opacity:1}
+.genglow{opacity:0;transition:opacity 1s}.gen .genglow{opacity:1}
+.found #genring{opacity:1}#genring{opacity:0;transition:opacity .5s;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{stroke-width:2}}
+#gen{transform-box:fill-box;transform-origin:center bottom}
+.shake{animation:shk .35s linear}
+@keyframes shk{20%{transform:translateX(-4px) rotate(-2deg)}40%{transform:translateX(4px) rotate(2deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+.gen #gen{animation:vib .12s linear infinite}
+@keyframes vib{50%{transform:translate(1px,-1px)}}
+.puff{opacity:0}.gen .puff{animation:puff 1.6s ease-out infinite}
+@keyframes puff{0%{opacity:.7;transform:translate(0,0) scale(.5)}100%{opacity:0;transform:translate(14px,-46px) scale(1.8)}}
+.puff{transform-box:fill-box;transform-origin:center}
+.rol{transform-box:fill-box;transform-origin:center}.run .rol{animation:spin .7s linear infinite}.fast .rol{animation-duration:.25s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sin,.sout{opacity:0}
+.run .sin{animation:sin 1s linear infinite}.run .sout{animation:sout 1s linear infinite}
+.fast .sin,.fast .sout{animation-duration:.4s}
+@keyframes sin{0%{opacity:1;transform:none}80%{opacity:1;transform:translateX(30px)}100%{opacity:0;transform:translateX(34px)}}
+@keyframes sout{0%{opacity:0;transform:none}20%{opacity:1}100%{opacity:1;transform:translateX(38px)}}
+.led{fill:#3c4a3f}.run .led{fill:#2ecc71;animation:tw .5s steps(2) infinite}
+.steam{opacity:0}.lit .steam{opacity:.6;animation:puff 2.4s ease-out infinite}
+.mad{opacity:0;transition:opacity .4s}.angry .mad{opacity:1}.nice{transition:opacity .4s}.angry .nice{opacity:0}
+.angry .rays{animation-duration:2.5s}.angry .rays line{stroke:#ff7b00}
+.burst{transform-box:fill-box;transform-origin:center;animation:burst .8s ease-out forwards}
+@keyframes burst{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.8);opacity:0}}
+.zap{animation:zap .35s ease-out forwards}@keyframes zap{0%{opacity:1;stroke-width:7}100%{opacity:0;stroke-width:2}}
+.dflash{transform-box:fill-box;transform-origin:center;animation:dfl 1.4s ease-out forwards}
+@keyframes dfl{0%{opacity:0;transform:scale(.3)}15%{opacity:1}100%{opacity:0;transform:scale(1.4)}}
+.flame{animation:tw .15s steps(2) infinite}
+.neon{fill:#4b4f63;transition:fill .3s}.sign rect{transition:stroke .3s}
+.festive .s1 .neon{fill:#ff7a3d;filter:url(#fGlow);animation:neon 1.3s steps(1) both}
+.festive .s2 .neon{fill:#ffd166;filter:url(#fGlow);animation:neon 1.3s steps(1) .5s both}
+.festive .s1 rect{stroke:#ff7a3d}.festive .s2 rect{stroke:#ffd166}
+@keyframes neon{0%{opacity:.25}10%{opacity:1}20%{opacity:.3}35%{opacity:1}45%{opacity:.4}60%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body class="intro">
+<header>
+  <h1>Новорічна зміна</h1>
+  <button id="snd" aria-label="Вимкнути звук" title="Звук">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg>
+  </button>
+</header>
+
+<div id="stage">
+<svg id="scene" viewBox="0 0 600 640" preserveAspectRatio="xMidYMid meet" class="lit run" aria-label="Цех поліграфії в розрізі">
+  <defs>
+    <linearGradient id="gNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07122b"/><stop offset="1" stop-color="#25335e"/></linearGradient>
+    <linearGradient id="gDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ec8e3"/><stop offset=".7" stop-color="#ffe0b5"/><stop offset="1" stop-color="#ffc6a0"/></linearGradient>
+    <linearGradient id="gCone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0" stop-opacity=".55"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></linearGradient>
+    <radialGradient id="gHole"><stop offset="0" stop-color="#000"/><stop offset=".65" stop-color="#000"/><stop offset="1" stop-color="#fff"/></radialGradient>
+    <radialGradient id="gWarm"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gSunGlow"><stop offset=".5" stop-color="#fff6c2" stop-opacity=".9"/><stop offset="1" stop-color="#fff6c2" stop-opacity="0"/></radialGradient>
+    <filter id="fGlow" x="-30%" y="-80%" width="160%" height="260%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <radialGradient id="gBoom"><stop offset="0" stop-color="#fff3b0"/><stop offset=".35" stop-color="#ffb703"/><stop offset=".7" stop-color="#e85d04" stop-opacity=".7"/><stop offset="1" stop-color="#e85d04" stop-opacity="0"/></radialGradient>
+    <mask id="mTorch" maskUnits="userSpaceOnUse" x="-100" y="-100" width="800" height="900">
+      <rect x="-100" y="-100" width="800" height="900" fill="#fff"/>
+      <circle id="hole" cx="300" cy="400" r="0" fill="url(#gHole)"/>
+    </mask>
+  </defs>
+
+  <!-- sky -->
+  <rect x="-3000" y="-3000" width="6600" height="3620" fill="url(#gNight)"/>
+  <rect class="sky2" x="-3000" y="-3000" width="6600" height="3620" fill="url(#gDay)"/>
+  <g class="stars" id="stars" fill="#fff"></g>
+  <g class="moon"><circle cx="110" cy="80" r="22" fill="#f6f1d5"/><circle cx="121" cy="72" r="20" fill="#0d1a3d"/></g>
+
+  <!-- sun (rises from behind the building) -->
+  <g id="sun">
+    <circle cx="470" cy="90" r="78" fill="url(#gSunGlow)"/>
+    <g class="rays" stroke="#ffc300" stroke-width="5" stroke-linecap="round">
+      <line x1="470" y1="30" x2="470" y2="16"/><line x1="470" y1="150" x2="470" y2="164"/>
+      <line x1="410" y1="90" x2="396" y2="90"/><line x1="530" y1="90" x2="544" y2="90"/>
+      <line x1="428" y1="48" x2="418" y2="38"/><line x1="512" y1="132" x2="522" y2="142"/>
+      <line x1="512" y1="48" x2="522" y2="38"/><line x1="428" y1="132" x2="418" y2="142"/>
+    </g>
+    <circle cx="470" cy="90" r="44" fill="#ffd60a" stroke="#f4a100" stroke-width="3"/>
+    <circle class="mad" cx="470" cy="90" r="44" fill="#ff5400" fill-opacity=".45"/>
+    <ellipse class="eye" cx="456" cy="82" rx="4.5" ry="6" fill="#4a2c00"/>
+    <ellipse class="eye" cx="484" cy="82" rx="4.5" ry="6" fill="#4a2c00"/>
+    <g class="nice">
+      <circle cx="447" cy="98" r="6" fill="#ff8fab" opacity=".7"/><circle cx="493" cy="98" r="6" fill="#ff8fab" opacity=".7"/>
+      <path d="M455 100 Q470 116 485 100" fill="none" stroke="#4a2c00" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+    <g class="mad" stroke="#4a2c00" stroke-width="4" stroke-linecap="round" fill="none">
+      <path d="M446 68 L464 76"/><path d="M494 68 L476 76"/>
+      <path d="M456 110 Q470 99 484 110"/>
+    </g>
+  </g>
+
+  <g id="threats"></g>
+  <g id="fx"></g>
+
+  <!-- ground -->
+  <rect x="-3000" y="600" width="6600" height="3000" fill="#dfe8f2"/>
+  <rect x="-3000" y="600" width="6600" height="5" fill="#fff"/>
+
+  <!-- building -->
+  <rect x="30" y="192" width="12" height="408" fill="#6d4c41"/>
+  <rect x="558" y="192" width="12" height="408" fill="#6d4c41"/>
+  <rect x="42" y="206" width="516" height="394" fill="#f2e9d8"/>
+  <rect x="42" y="584" width="516" height="16" fill="#8a7a68"/>
+  <rect x="26" y="192" width="548" height="14" rx="3" fill="#3d405b"/>
+  <rect x="24" y="187" width="552" height="7" rx="3.5" fill="#fff"/>
+
+  <!-- roof panels -->
+  <g id="panels"></g>
+  <path class="wire" d="M520 176 V186 H548 V300 H534" fill="none" stroke="#2b2d42" stroke-width="4"/>
+  <path class="juice" d="M520 176 V186 H548 V300 H534" fill="none" stroke="#ffd60a" stroke-width="4"/>
+  <g id="beams"></g>
+
+  <!-- wall decor -->
+  <rect x="190" y="270" width="220" height="44" rx="6" fill="#c1121f"/>
+  <text x="300" y="300" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="700" font-size="22" fill="#fffdf7" letter-spacing="2">ПОЛІГРАФІЯ</text>
+  <g>
+    <circle cx="96" cy="300" r="20" fill="#fffdf7" stroke="#3d405b" stroke-width="3"/>
+    <line x1="96" y1="300" x2="96" y2="287" stroke="#3d405b" stroke-width="3" stroke-linecap="round"/>
+    <line x1="96" y1="300" x2="106" y2="304" stroke="#3d405b" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <g class="sign s1">
+    <path d="M70 336 L80 324 M160 336 L150 324" stroke="#3d405b" stroke-width="2"/>
+    <rect x="50" y="336" width="130" height="46" rx="8" fill="#23263a" stroke="#3d405b" stroke-width="2.5"/>
+    <text class="neon" x="115" y="367" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="700" font-size="23">IQ Pizza</text>
+  </g>
+  <g class="sign s2">
+    <path d="M382 330 L392 318 M450 330 L440 318" stroke="#3d405b" stroke-width="2"/>
+    <rect x="370" y="330" width="92" height="58" rx="8" fill="#23263a" stroke="#3d405b" stroke-width="2.5"/>
+    <text class="neon" x="416" y="354" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="700" font-size="16">Перша</text>
+    <text class="neon" x="416" y="376" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="700" font-size="16">пекарня</text>
+  </g>
+  <!-- paper stacks + mug -->
+  <rect x="52" y="556" width="66" height="28" fill="#fdfcf7" stroke="#cfc6b4"/>
+  <rect x="58" y="534" width="54" height="22" fill="#e8f1f8" stroke="#c4cfda"/>
+  <path d="M58 545 H112 M52 570 H118" stroke="#cfc6b4"/>
+  <rect x="94" y="520" width="14" height="14" rx="2" fill="#2a6f97"/>
+  <path d="M108 524 q6 3 0 7" fill="none" stroke="#2a6f97" stroke-width="2"/>
+  <circle class="steam" cx="100" cy="512" r="4" fill="#fff"/>
+
+  <!-- battery -->
+  <rect x="504" y="276" width="16" height="7" rx="2" fill="#8d99ae"/>
+  <rect x="492" y="282" width="40" height="66" rx="6" fill="#2b2d42" stroke="#8d99ae" stroke-width="2"/>
+  <rect id="bfill" x="498" y="290" width="28" height="52" rx="3"/>
+  <path d="M514 298 l-8 16 h7 l-3 14 l10 -19 h-7 l4 -11z" fill="#fffdf7"/>
+  <text x="512" y="364" text-anchor="middle" font-family="Rubik,sans-serif" font-size="11" fill="#3d405b">акумулятор</text>
+
+  <!-- printing machine -->
+  <g id="press">
+    <rect class="sin" x="140" y="461" width="30" height="4" fill="#fff" stroke="#bbb" stroke-width=".5"/>
+    <polygon points="136,472 174,466 174,472 138,478" fill="#8d99ae"/>
+    <rect x="142" y="460" width="28" height="7" fill="#fdfcf7" stroke="#bbb" stroke-width=".5"/>
+    <rect x="170" y="450" width="210" height="122" rx="10" fill="#2a6f97"/>
+    <rect x="185" y="410" width="180" height="46" rx="10" fill="#1d4e6b"/>
+    <rect x="198" y="420" width="154" height="26" rx="5" fill="#0f2c3f"/>
+    <g class="rol"><circle cx="225" cy="433" r="10" fill="#d9dde3"/><line x1="216" y1="433" x2="234" y2="433" stroke="#6c757d" stroke-width="2"/></g>
+    <g class="rol"><circle cx="275" cy="433" r="10" fill="#d9dde3"/><line x1="266" y1="433" x2="284" y2="433" stroke="#6c757d" stroke-width="2"/></g>
+    <g class="rol"><circle cx="325" cy="433" r="10" fill="#d9dde3"/><line x1="316" y1="433" x2="334" y2="433" stroke="#6c757d" stroke-width="2"/></g>
+    <rect x="190" y="470" width="22" height="9" fill="#00b4d8"/><rect x="214" y="470" width="22" height="9" fill="#e5007e"/>
+    <rect x="238" y="470" width="22" height="9" fill="#ffd400"/><rect x="262" y="470" width="22" height="9" fill="#222"/>
+    <rect x="318" y="468" width="48" height="32" rx="5" fill="#0f2c3f"/>
+    <circle class="led" cx="331" cy="484" r="4.5"/>
+    <rect x="343" y="476" width="16" height="16" rx="2" fill="#8ecae6"/>
+    <text x="275" y="545" text-anchor="middle" font-family="Rubik,sans-serif" font-weight="700" font-size="20" fill="#fffdf7" opacity=".85">ДРУК</text>
+    <rect x="182" y="570" width="16" height="15" fill="#1d4e6b"/><rect x="352" y="570" width="16" height="15" fill="#1d4e6b"/>
+    <polygon points="378,520 428,511 428,517 378,527" fill="#8d99ae"/>
+    <rect x="392" y="508" width="30" height="6" fill="#fdfcf7" stroke="#bbb" stroke-width=".5" transform="rotate(-10 407 511)"/>
+    <rect class="sout" x="352" y="514" width="30" height="4" fill="#fff" stroke="#bbb" stroke-width=".5"/>
+  </g>
+
+  <!-- generator -->
+  <circle class="genglow" cx="493" cy="540" r="160" fill="url(#gWarm)"/>
+  <g id="gen">
+    <circle class="puff" cx="532" cy="508" r="7" fill="#c8c8c8"/>
+    <circle class="puff" cx="532" cy="508" r="7" fill="#c8c8c8" style="animation-delay:.8s"/>
+    <rect x="528" y="512" width="8" height="22" rx="2" fill="#555"/>
+    <rect x="462" y="516" width="52" height="16" rx="6" fill="#d62828"/>
+    <rect x="452" y="528" width="84" height="54" rx="7" fill="#e9c46a" stroke="#6b4f1d" stroke-width="2.5"/>
+    <path d="M460 540 H528 M460 552 H528 M460 564 H528" stroke="#b88a2e" stroke-width="2"/>
+    <rect x="480" y="544" width="28" height="14" rx="2" fill="#2b2d42"/>
+    <text x="494" y="555" text-anchor="middle" font-family="Rubik,sans-serif" font-size="10" font-weight="700" fill="#ffd166">ГЕН</text>
+    <path d="M452 548 q-10 2 -12 14" fill="none" stroke="#222" stroke-width="2"/>
+    <rect x="433" y="560" width="14" height="6" rx="3" fill="#222"/>
+    <rect x="458" y="580" width="10" height="5" fill="#222"/><rect x="520" y="580" width="10" height="5" fill="#222"/>
+  </g>
+  <rect id="genring" x="424" y="500" width="122" height="92" rx="14" fill="none" stroke="#ffd166" stroke-width="4" stroke-dasharray="8 6"/>
+
+  <!-- lamps, garland -->
+  <g class="lamps">
+    <g id="lampset"></g>
+  </g>
+  <path d="M42 222 Q125 245 210 222 Q300 245 390 222 Q475 245 558 222" fill="none" stroke="#2d6a4f" stroke-width="3"/>
+  <g id="garland"></g>
+
+  <!-- darkness with torch hole -->
+  <rect class="ov" x="42" y="206" width="516" height="394" fill="#050913" mask="url(#mTorch)"/>
+  <circle class="tglow" id="tglow" cx="300" cy="400" r="70" fill="#fff3b0" opacity="0" style="mix-blend-mode:soft-light"/>
+</svg>
+
+<div id="intro">
+  <div class="box">
+    <h2>Новорічна зміна</h2>
+    <p>Маленька історія про нашу поліграфію, світло і свято. Натискайте кнопки, щоб іти далі.</p>
+    <button class="big" id="go">Почати зміну</button>
+  </div>
+</div>
+</div>
+
+<div id="panel"><div class="in">
+  <p id="cap" aria-live="polite"></p>
+  <div id="btns"></div>
+</div></div>
+
+<div id="card" role="dialog" aria-label="Привітання з Новим роком">
+  <div class="paper">
+    <i class="cm a"></i><i class="cm b"></i><i class="cm c"></i><i class="cm d"></i>
+    <h2>З Новим роком!</h2>
+    <p class="yr">2027</p>
+    <p class="hi">Дорогі колеги!</p>
+    <p>Цей рік ми працювали під гул генератора, при світлі ліхтариків і на чистій упертості. І все одно кожне замовлення і кожна вивіска виходили вчасно.</p>
+    <p>Бажаю, щоб у новому році світло горіло без жодних графіків, фарба лягала рівно з першого аркуша, а замовлень було рівно стільки, щоб і заробити, і встигнути відпочити.</p>
+    <p>Хай у цехах, у домівках і в серцях буде світло. І найголовніше, хай буде мир.</p>
+    <p class="sign">З теплом, ваш колега</p>
+    <div class="cmyk"><i style="background:#00b4d8"></i><i style="background:#e5007e"></i><i style="background:#ffd400"></i><i style="background:#222"></i><span>надруковано з любов'ю</span></div>
+    <button class="big" id="again">Пройти ще раз</button>
+  </div>
+</div>
+<div id="snow"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const svg = $('#scene'), cap = $('#cap'), btns = $('#btns'), body = document.body;
+const NS = 'http://www.w3.org/2000/svg';
+
+/* ---------- build repeated scene parts ---------- */
+$('#stars').innerHTML = Array.from({length: 40}, (_, i) => {
+  const x = (i * 137) % 640 - 20, y = 10 + (i * 53) % 170, r = 0.8 + (i % 3) * 0.6;
+  return `<circle class="${i % 4 ? '' : 'tw'}" cx="${x}" cy="${y}" r="${r}" style="animation-delay:${(i % 7) * .4}s"/>`;
+}).join('');
+
+const PX = [70, 190, 310, 430];
+$('#panels').innerHTML = PX.map((x, i) => `
+  <g class="pnl" style="transition-delay:${i * .18}s">
+    <line x1="${x + 30}" y1="188" x2="${x + 30}" y2="174" stroke="#8d99ae" stroke-width="4"/>
+    <line x1="${x + 80}" y1="188" x2="${x + 80}" y2="166" stroke="#8d99ae" stroke-width="4"/>
+    <polygon points="${x},182 ${x + 22},152 ${x + 110},152 ${x + 88},182" fill="#1b3a6b" stroke="#cfd8e3" stroke-width="2.5"/>
+    <path d="M${x + 11} 167 H${x + 99} M${x + 29} 182 L${x + 51} 152 M${x + 59} 182 L${x + 81} 152" stroke="#5a7fb8" stroke-width="1.5"/>
+  </g>`).join('');
+$('#beams').innerHTML = PX.map(x => `<line class="beam" x1="470" y1="90" x2="${x + 55}" y2="167" stroke="#ffd60a" stroke-width="3" stroke-linecap="round"/>`).join('');
+
+$('#lampset').innerHTML = [150, 300, 450].map(x => `
+  <polygon class="cone" points="${x - 16},262 ${x + 16},262 ${x + 105},584 ${x - 105},584" fill="url(#gCone)"/>
+  <line x1="${x}" y1="206" x2="${x}" y2="246" stroke="#3d405b" stroke-width="2"/>
+  <path d="M${x - 16} 262 L${x - 8} 246 H${x + 8} L${x + 16} 262 Z" fill="#3d405b"/>
+  <circle class="bulb" cx="${x}" cy="265" r="6"/>`).join('');
+
+const GB = [[82, 231], [125, 234], [168, 231], [255, 231], [300, 234], [345, 231], [432, 231], [475, 234], [517, 231]];
+const GC = ['#e63946', '#ffd166', '#06d6a0', '#4cc9f0'];
+$('#garland').innerHTML = GB.map(([x, y], i) =>
+  `<circle class="gb" cx="${x}" cy="${y + 5}" r="5" fill="${GC[i % 4]}" style="animation-delay:${(i % 3) * .5}s"/>`).join('');
+
+/* ---------- sound (Web Audio, starts on first press) ---------- */
+let ac = null, master = null, muted = false, hum = null;
+function A() {
+  if (muted) return null;
+  try {
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .45; master.connect(ac.destination); }
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { return null; }
+  return ac;
+}
+function tone(f, dur, type = 'sine', vol = .2, at = 0, f2) {
+  const a = A(); if (!a) return;
+  const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05);
+}
+function noise(dur, vol = .2, at = 0, freq = 1200) {
+  const a = A(); if (!a) return;
+  const t = a.currentTime + at, len = Math.max(1, Math.floor(a.sampleRate * dur)), b = a.createBuffer(1, len, a.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = b; fl.type = 'bandpass'; fl.frequency.value = freq; g.gain.value = vol;
+  s.connect(fl).connect(g).connect(master); s.start(t);
+}
+function bell(f, at, vol = .16) { tone(f, 1.4, 'sine', vol, at); tone(f * 2, .9, 'sine', vol * .35, at); tone(f * 3.01, .5, 'sine', vol * .15, at); }
+const sfx = {
+  click() { noise(.04, .5, 0, 3000); },
+  clack(n = 10, gap = .16) { for (let i = 0; i < n; i++) noise(.05, .25, i * gap, 900 + (i % 2) * 500); },
+  down() { tone(220, .9, 'sawtooth', .12, 0, 35); noise(.3, .3, 0, 400); },
+  pull(k) { noise(.35, .5, 0, 300 + k * 120); tone(70 + k * 15, .3, 'square', .08, .05, 40); },
+  chime() { [523, 659, 784, 1047].forEach((f, i) => bell(f, i * .14, .12)); },
+  on() { noise(.05, .5, 0, 2500); tone(880, .4, 'triangle', .1, .05); },
+  boom(v = 1) { noise(1.3, .9 * v, 0, 110); noise(.4, .5 * v, 0, 380); tone(70, 1, 'sine', .25 * v, 0, 28); },
+  zap() { tone(1600, .22, 'square', .05, 0, 300); tone(900, .25, 'sawtooth', .04, .02, 200); },
+  whoosh() { noise(.9, .35, 0, 1800); },
+  // «Щедрик» М. Леонтовича (1916): знаменитий мотив із чотирьох нот
+  jingle() {
+    const N = [466.16, 440, 466.16, 392], D = [0, .36, .54, .72], bass = [196, 174.61, 155.56, 146.83];
+    for (let bar = 0; bar < 4; bar++) {
+      const t0 = bar * 1.08;
+      N.forEach((f, i) => bell(f, t0 + D[i]));
+      tone(bass[bar], 1.05, 'triangle', .07, t0);
+    }
+    [392, 493.88, 587.33].forEach(f => bell(f, 4.4, .12));
+  },
+};
+function humOn() {
+  const a = A(); if (!a || hum) return;
+  const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+  o.type = 'sawtooth'; o.frequency.value = 52; o2.type = 'square'; o2.frequency.value = 26;
+  f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = 0; g.gain.linearRampToValueAtTime(.07, a.currentTime + .4);
+  o.connect(f); o2.connect(f); f.connect(g).connect(master); o.start(); o2.start();
+  hum = {o, o2, g};
+}
+let buzz = null;
+function buzzOn() {
+  const a = A(); if (!a || buzz) return;
+  const o = a.createOscillator(), o2 = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+  o.type = o2.type = 'sawtooth'; o.frequency.value = 92; o2.frequency.value = 97;
+  f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = 0; g.gain.linearRampToValueAtTime(.025, a.currentTime + 1.5);
+  o.connect(f); o2.connect(f); f.connect(g).connect(master); o.start(); o2.start();
+  buzz = {o, o2, g};
+}
+function buzzOff() {
+  if (!buzz || !ac) { buzz = null; return; }
+  const h = buzz; buzz = null;
+  h.g.gain.cancelScheduledValues(ac.currentTime); h.g.gain.setValueAtTime(h.g.gain.value, ac.currentTime);
+  h.g.gain.linearRampToValueAtTime(0, ac.currentTime + .6);
+  setTimeout(() => { try { h.o.stop(); h.o2.stop(); } catch (e) {} }, 800);
+}
+function humOff() {
+  if (!hum || !ac) { hum = null; return; }
+  const h = hum; hum = null;
+  h.g.gain.cancelScheduledValues(ac.currentTime); h.g.gain.setValueAtTime(h.g.gain.value, ac.currentTime);
+  h.g.gain.linearRampToValueAtTime(0, ac.currentTime + 1.2);
+  setTimeout(() => { try { h.o.stop(); h.o2.stop(); } catch (e) {} }, 1400);
+}
+$('#snd').addEventListener('click', () => {
+  muted = !muted;
+  $('#snd').classList.toggle('off', muted);
+  $('#snd').setAttribute('aria-label', muted ? 'Увімкнути звук' : 'Вимкнути звук');
+  if (muted) { humOff(); buzzOff(); }
+  else { if (svg.classList.contains('gen')) humOn(); if (raidOn) buzzOn(); }
+});
+
+/* ---------- raid: shaheds and missiles in the night sky ---------- */
+const THR = $('#threats'), FX = $('#fx'), SUN = [470, 90];
+const SHAPE = {
+  s: '<polygon points="15,0 -9,-11 -12,-11 -6,0 -12,11 -9,11" fill="#2f3440" stroke="#596070" stroke-width="1"/><line x1="-12" y1="-4" x2="-12" y2="4" stroke="#9aa1ad" stroke-width="1.5"/><circle class="flame" cx="-13" cy="0" r="1.6" fill="#ffb703"/>',
+  m: '<ellipse class="flame" cx="-24" cy="0" rx="10" ry="2.6" fill="#ffb703"/><ellipse cx="-20" cy="0" rx="5" ry="1.6" fill="#fff3b0"/><rect x="-15" y="-2.2" width="25" height="4.4" rx="1" fill="#c9ced6"/><polygon points="10,-2.2 17,0 10,2.2" fill="#8d99ae"/><polygon points="-15,-2.2 -19,-7 -10,-2.2" fill="#8d99ae"/><polygon points="-15,2.2 -19,7 -10,2.2" fill="#8d99ae"/>'
+};
+let threats = [], raidOn = false, nextBoom = 0, lastT = 0;
+function viewX() {
+  const m = svg.getScreenCTM(), r = svg.getBoundingClientRect();
+  if (!m || !r.width) return [-60, 660];
+  const inv = m.inverse();
+  return [new DOMPoint(r.left, 0).matrixTransform(inv).x - 40, new DOMPoint(r.right, 0).matrixTransform(inv).x + 40];
+}
+const rnd = (a, b) => a + Math.random() * (b - a);
+function spawn(t, first) {
+  const [L, R] = viewX();
+  if (t.kind === 's') { t.vx = -rnd(24, 34); t.vy = rnd(-2, 2); t.y = rnd(40, 150); }
+  else { t.vx = -rnd(80, 110); t.vy = rnd(8, 16); t.y = rnd(25, 80); if (!first) sfx.whoosh(); }
+  t.x = first ? rnd(L + 60, R) : R;
+}
+function raidStart() {
+  if (raidOn) return;
+  raidOn = true; nextBoom = performance.now() + 2500;
+  threats = ['s', 's', 's', 'm', 'm'].map(kind => {
+    const g = document.createElementNS(NS, 'g'); g.innerHTML = SHAPE[kind]; THR.append(g);
+    const t = {kind, g}; spawn(t, true); return t;
+  });
+  buzzOn();
+}
+function raidStop() {
+  raidOn = false; threats = []; THR.innerHTML = ''; buzzOff();
+}
+function burst(x, y, r = 20) {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
+  c.setAttribute('fill', 'url(#gBoom)'); c.setAttribute('class', 'burst');
+  FX.append(c); setTimeout(() => c.remove(), 900);
+}
+function farBoom(x) {
+  const c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', x ?? rnd(60, 540)); c.setAttribute('cy', 182); c.setAttribute('r', 46);
+  c.setAttribute('fill', 'url(#gBoom)'); c.setAttribute('class', 'dflash');
+  FX.append(c); setTimeout(() => c.remove(), 1500);
+  sfx.boom(.55);
+}
+function zap(t) {
+  const l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', SUN[0]); l.setAttribute('y1', SUN[1]); l.setAttribute('x2', t.x); l.setAttribute('y2', t.y);
+  l.setAttribute('stroke', '#fff3b0'); l.setAttribute('stroke-linecap', 'round'); l.setAttribute('class', 'zap');
+  FX.append(l); setTimeout(() => l.remove(), 400);
+  t.g.remove(); t.dead = true;
+  burst(t.x, t.y, t.kind === 'm' ? 26 : 22);
+  sfx.zap(); sfx.boom(.8);
+}
+function moveThreats(now) {
+  const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now;
+  if (!raidOn) return;
+  const L = viewX()[0];
+  for (const t of threats) {
+    if (t.dead) continue;
+    t.x += t.vx * dt; t.y += t.vy * dt;
+    if (t.x < L || t.y > 175) spawn(t, false);
+    const ang = Math.atan2(t.vy, t.vx) * 180 / Math.PI;
+    t.g.setAttribute('transform', `translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${ang.toFixed(1)})${t.kind === 's' ? ' scale(1.4)' : ''}`);
+  }
+  if (now > nextBoom && !svg.classList.contains('angry')) { farBoom(); nextBoom = now + rnd(4500, 7500); }
+}
+/* the sun shoots every threat in the sky, then calls done */
+function sunFight(done) {
+  const [L, R] = viewX();
+  const live = threats.filter(t => !t.dead);
+  live.forEach(t => { if (t.x < L + 30 || t.x > R - 30) t.x = rnd(Math.max(L + 40, 30), Math.min(R - 40, 570)); });
+  live.sort((a, b) => Math.hypot(a.x - SUN[0], a.y - SUN[1]) - Math.hypot(b.x - SUN[0], b.y - SUN[1]));
+  live.forEach((t, i) => later(() => zap(t), i * 480));
+  later(() => { raidStop(); done(); }, live.length * 480 + 700);
+}
+
+/* ---------- torch ---------- */
+const hole = $('#hole'), tglow = $('#tglow');
+const GEN = [493, 552];
+let T = {x: 300, y: 400, r: 0, tx: 300, ty: 400, tr: 0};
+function torchLoop(now) {
+  moveThreats(now || performance.now());
+  T.x += (T.tx - T.x) * .3; T.y += (T.ty - T.y) * .3; T.r += (T.tr - T.r) * .2;
+  hole.setAttribute('cx', T.x.toFixed(1)); hole.setAttribute('cy', T.y.toFixed(1)); hole.setAttribute('r', Math.max(0, T.r).toFixed(1));
+  tglow.setAttribute('cx', T.x.toFixed(1)); tglow.setAttribute('cy', T.y.toFixed(1)); tglow.setAttribute('r', Math.max(0, T.r * .7).toFixed(1));
+  requestAnimationFrame(torchLoop);
+}
+requestAnimationFrame(torchLoop);
+function toSvg(e) {
+  const m = svg.getScreenCTM(); if (!m) return null;
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+  return {x: Math.min(545, Math.max(55, p.x)), y: Math.min(592, Math.max(215, p.y))};
+}
+function aim(p) {
+  if (step !== 3 || !p) return;
+  T.tx = p.x; T.ty = p.y;
+  if (Math.hypot(p.x - GEN[0], p.y - GEN[1]) < 62) show(4);
+}
+svg.addEventListener('pointermove', e => aim(toSvg(e)));
+svg.addEventListener('pointerdown', e => aim(toSvg(e)));
+addEventListener('keydown', e => {
+  if (step !== 3) return;
+  const k = {ArrowLeft: [-24, 0], ArrowRight: [24, 0], ArrowUp: [0, -24], ArrowDown: [0, 24]}[e.key];
+  if (!k) return;
+  e.preventDefault();
+  aim({x: Math.min(545, Math.max(55, T.tx + k[0])), y: Math.min(592, Math.max(215, T.ty + k[1]))});
+});
+
+/* ---------- snow ---------- */
+function snowOn() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $('#snow').innerHTML = Array.from({length: 46}, (_, i) => {
+    const s = 4 + (i % 4) * 2;
+    return `<span style="left:${(i * 37) % 100}%;width:${s}px;height:${s}px;animation-duration:${6 + (i % 5) * 1.6}s;animation-delay:-${(i * 0.7) % 8}s"></span>`;
+  }).join('');
+}
+
+/* ---------- steps ---------- */
+let step = 0, pulls = 0, timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const PULL = ['Смикніть за шнур. Він трохи впертий, як і всі ми зранку.', 'Чих... Ще раз!', 'Пф-ф-ф... Майже!'];
+
+const STEPS = [
+  {cls: 'lit run'},
+  {cls: 'lit run', cap: 'Звичайний вечір у нашій поліграфії. Світло горить, машина друкує, кава ще тепла.',
+   btn: 'Друкуємо далі', act() {
+     btns.innerHTML = ''; cap.textContent = 'Чуєте? У небі щось гуде...';
+     raidStart();
+     later(() => farBoom(380), 1500);
+     later(() => { svg.classList.add('flick'); sfx.down(); }, 1800);
+     later(() => show(2), 2950);
+   }},
+  {cls: 'dark raid', cap: 'Бах! Світло зникло. У небі знову непрохані гості, але ми не здаємося.', btn: 'Увімкнути ліхтарик', act() { sfx.click(); show(3); }},
+  {cls: 'dark torch raid', cap: 'Посвітіть ліхтариком і знайдіть генератор. Ведіть пальцем по екрану або мишкою.',
+   enter() {
+     T.tx = 300; T.ty = 420; T.tr = 72;
+     later(() => { if (step === 3) cap.textContent += ' Підказка: зазирніть у правий нижній кут.'; }, 9000);
+   }},
+  {cls: 'dark torch found raid', cap: 'Ось він, наш рятівник! Тільки його треба завести.', btn: 'Завести генератор',
+   enter() { T.tx = GEN[0]; T.ty = GEN[1] - 8; T.tr = 105; sfx.chime(); }, act() { show(5); }},
+  {cls: 'dark torch found raid', btn: 'Смикнути шнур',
+   enter() { T.tx = GEN[0]; T.ty = GEN[1] - 8; T.tr = 105; cap.textContent = PULL[Math.min(pulls, 2)]; },
+   act() {
+     pulls++; sfx.pull(pulls);
+     const g = $('#gen'); g.classList.remove('shake'); void g.getBBox(); g.classList.add('shake');
+     if (pulls >= 3) { btns.innerHTML = ''; cap.textContent = 'Др-р-р!'; later(() => show(6), 500); }
+     else cap.textContent = PULL[pulls];
+   }},
+  {cls: 'dim gen raid', cap: 'Генератор завівся, у цеху знову видно! Тільки гуде він гучно і їсть пальне. Є ідея краща.',
+   btn: 'Поставити сонячні панелі', enter() { T.tr = 0; humOn(); }, act() { sfx.on(); show(7); }},
+  {cls: 'dim gen panels raid', cap: 'Панелі вже на даху. Але в небі досі гуде. Потрібне сонце, і бажано дуже сердите.',
+   btn: 'Розбудити сонечко', enter() { humOn(); }, act() { sfx.chime(); show(8); }},
+  {cls: 'dim gen panels sun angry raid', cap: 'Сонечко прокинулось, і воно дуже сердите на непроханих гостей!',
+   enter(restore) {
+     humOn();
+     const done = () => {
+       svg.classList.add('full'); cap.textContent = 'Акумулятор повний! Сонце працює на нас.';
+       sfx.chime(); setBtn('Увімкнути світло', () => { sfx.on(); show(9); });
+     };
+     const calm = () => {
+       svg.classList.remove('angry', 'raid'); svg.classList.add('charge');
+       cap.textContent = 'Небо чисте! Тепер сонечко усміхається і заряджає нам акумулятор...';
+       sfx.chime(); later(done, 4300);
+     };
+     if (restore) { raidStop(); svg.classList.remove('angry', 'raid'); svg.classList.add('charge'); done(); }
+     else later(() => sunFight(calm), 2800);
+   }},
+  {cls: 'lit panels sun full festive', cap: 'Є світло! Генератор, дякуємо, відпочивай. Дивіться, і наші вивіски засвітились! Тепер можна надрукувати щось особливе.',
+   btn: 'Надрукувати привітання', enter() { humOff(); }, act() { show(10); }},
+  {cls: 'lit panels sun full festive run fast', cap: 'Машина друкує найважливіший тираж року...',
+   enter() { humOff(); sfx.clack(16, .14); later(() => show(11), 2600); }},
+  {cls: 'lit panels sun full festive', enter(restore) { humOff(); snowOn(); if (!restore) sfx.jingle(); later(() => $('#again').focus({preventScroll: true}), 1200); }},
+];
+
+function setBtn(label, fn) {
+  btns.innerHTML = '';
+  const b = document.createElement('button');
+  b.className = 'big'; b.textContent = label;
+  b.addEventListener('click', () => { A(); fn(); });
+  const had = document.activeElement && document.activeElement.tagName === 'BUTTON';
+  btns.append(b);
+  if (had) b.focus({preventScroll: true});
+}
+function show(n, restore) {
+  timers.forEach(clearTimeout); timers = [];
+  step = n; const s = STEPS[n];
+  if (n < 5) pulls = 0;
+  if (n < 3) T.tr = 0;
+  svg.setAttribute('class', s.cls);
+  if (/\braid\b/.test(s.cls)) raidStart(); else raidStop();
+  FX.innerHTML = '';
+  body.classList.toggle('intro', n === 0);
+  body.classList.toggle('card', n === 11);
+  if (n !== 11) $('#snow').innerHTML = '';
+  if (s.cap) cap.textContent = s.cap;
+  btns.innerHTML = '';
+  if (s.btn) setBtn(s.btn, () => s.act());
+  if (s.enter) s.enter(restore);
+}
+
+$('#go').addEventListener('click', () => { A(); sfx.click(); show(1); });
+$('#again').addEventListener('click', () => { A(); sfx.click(); show(1); });
+
+window.claude?.hot?.snapshot?.(() => ({step, pulls}));
+const start = d => {
+  pulls = (d && d.pulls) | 0;
+  const n = d && d.step | 0;
+  show(n > 0 && n < STEPS.length ? (n === 10 ? 9 : n) : 0, true);
+};
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
