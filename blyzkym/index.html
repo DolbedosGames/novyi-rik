@@ -572,7 +572,10 @@ function snowStop() { snowing = false; cancelAnimationFrame(raf); cx.clearRect(0
 
 /* ---------- dialogs ---------- */
 function show(id, on) { $(id).classList.toggle('show', on); }
+/* GoatCounter: one event when the greeting is reached; never breaks the card */
+function gcFinal() { try { if (gcFinal.done) return; gcFinal.done = true; const g = window.goatcounter; if (g && g.count) g.count({path: 'blyzkym-final', title: 'дійшли до привітання', event: true}); } catch (e) {} }
 function showFinal() {
+  gcFinal();
   $('#finX').innerHTML = FINAL.map(t => `<p class="hand">${t}</p>`).join('');
   const s = $('#sign');
   if (SIGN) { s.textContent = SIGN; s.classList.remove('blank'); } else { s.innerHTML = '<span>тут буде підпис</span>'; s.classList.add('blank'); }
@@ -599,5 +602,7 @@ function start(d) {
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }
 </script>
+<script data-goatcounter="https://dolbedosgames.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>

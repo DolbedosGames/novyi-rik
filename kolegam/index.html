@@ -597,7 +597,7 @@ const STEPS = [
    btn: 'Надрукувати привітання', enter() { humOff(); }, act() { show(10); }},
   {cls: 'lit panels sun full festive run fast', cap: 'Машина друкує найважливіший тираж року...',
    enter() { humOff(); sfx.clack(16, .14); later(() => show(11), 2600); }},
-  {cls: 'lit panels sun full festive', enter(restore) { humOff(); snowOn(); if (!restore) sfx.jingle(); later(() => $('#again').focus({preventScroll: true}), 1200); }},
+  {cls: 'lit panels sun full festive', enter(restore) { humOff(); snowOn(); if (!restore) { sfx.jingle(); gcFinal(); } later(() => $('#again').focus({preventScroll: true}), 1200); }},
 ];
 
 function setBtn(label, fn) {
@@ -609,6 +609,8 @@ function setBtn(label, fn) {
   btns.append(b);
   if (had) b.focus({preventScroll: true});
 }
+/* GoatCounter: one event when the greeting is reached; never breaks the card */
+function gcFinal() { try { if (gcFinal.done) return; gcFinal.done = true; const g = window.goatcounter; if (g && g.count) g.count({path: 'kolegam-final', title: 'дійшли до привітання', event: true}); } catch (e) {} }
 function show(n, restore) {
   timers.forEach(clearTimeout); timers = [];
   step = n; const s = STEPS[n];
@@ -638,5 +640,7 @@ const start = d => {
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
+<script data-goatcounter="https://dolbedosgames.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
